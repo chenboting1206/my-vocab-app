@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartDash Pro - 雲端同步版</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- 引入 Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+
+    <script>
+        // --- 根據您的 Firebase 圖片設定的金鑰 ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyAEyPlenZRggvZEBYz5VsiUWT-_akobcuI",
+            authDomain: "smart-dash-22442.firebaseapp.com",
+            databaseURL: "https://smart-dash-22442-default-rtdb.firebaseio.com",
+            projectId: "smart-dash-22442",
+            storageBucket: "smart-dash-22442.firebasestorage.app",
+            messagingSenderId: "520004042033",
+            appId: "1:520004042033:web:ca7b1a4655a83192a20410"
+        };
+        // ------------------------------------
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+    </script>
+
+    <style>
+        :root {
+            --bg: #f8f9fa; --card: #ffffff; --text: #212529; --primary: #4361ee;
+            --success: #2ecc71; --danger: #e74c3c; --border: #dee2e6; --sub: #6c757d; --accent: #f39c12;
+            --cal-today: #eef2ff; --rank-gold: #ffd700;
+        }
+        [data-theme="dark"] {
+            --bg: #121212; --card: #1e1e1e; --text: #e9ecef; --primary: #4895ef;
+            --border: #333333; --sub: #adb5bd; --cal-today: #2c3e50;
+        }
+        body { font-family: 'Noto Sans TC', sans-serif; background: var(--bg); color: var(--text); margin: 0; transition: 0.3s; }
+        .nav-bar { background: var(--card); padding: 12px 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .nav-btns { display: flex; gap: 10px; align-items: center; }
+        .container { max-width: 1400px; margin: 20px auto; padding: 0 20px; }
+        .page { display: none; animation: fadeIn 0.4s; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .grid { display: grid; grid-template-columns: 1fr 400px; gap: 20px; }
+        @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } }
+        .card { background: var(--card); padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; border: 1px solid var(--border); }
+        input, textarea { padding: 12px; border: 2px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text); width: 100%; box-sizing: border-box; margin-bottom: 10px; font-size: 1rem; }
+        .btn { cursor: pointer; border: none; border-radius: 8px; padding: 10px 18px; font-weight: 600; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+        .btn-p { background: var(--primary); color: white; }
+        .btn-s { background: var(--success); color: white; }
+        .btn-d { background: var(--danger); color: white; }
+        .btn-link { background: none; color: var(--sub); text-decoration: none; font-size: 0.8rem; padding: 5px; border: none; cursor: pointer; }
+        #loginOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg); z-index: 2000; display: flex; align-items: center; justify-content: center; }
+        .login-card { background: var(--card); padding: 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center; width: 320px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); }
+        .admin-only { display: none; }
+        #qMain { font-size: 2.5rem; margin: 20px 0; color: var(--primary); }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
+        .cal-day { padding: 10px 5px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
+        .cal-today { background: var(--cal-today); color: var(--primary); font-weight: bold; }
+        .vocab-tag { display: inline-flex; align-items: center; background: var(--primary); color: white; padding: 5px 12px; border-radius: 20px; margin: 3px; font-size: 0.85rem; }
+        .rank-badge { display: inline-block; width: 28px; height: 28px; border-radius: 50%; background: var(--border); color: var(--text); text-align: center; line-height: 28px; font-weight: bold; font-size: 0.8rem; }
+        .rank-1 { background: var(--rank-gold); color: #000; box-shadow: 0 0 10px var(--rank-gold); }
+        .score-val { color: var(--primary); font-weight: bold; font-family: monospace; font-size: 1.2rem; }
+    </style>
+</head>
+<body>
+
+<div id="loginOverlay">
+    <div class="login-card">
+        <h2 style="margin-bottom:25px;">🔐 雲端同步登入</h2>
+        <input type="text" id="usernameIn" placeholder="帳號名稱">
+        <input type="password" id="passwordIn" placeholder="輸入密碼">
+        <button class="btn btn-p" style="width: 100%;" onclick="handleLogin()">登入 / 註冊</button>
+        <p style="font-size: 0.7rem; color: var(--sub); margin-top: 15px;">初次登入將自動建立帳號</p>
+    </div>
+</div>
+
+<nav class="nav-bar">
+    <div style="display: flex; align-items: center; gap: 15px;">
+        <h2 style="margin:0; color: var(--primary); cursor: pointer;" onclick="showPage('home')">SmartDash</h2>
+        <div id="clock" style="font-weight: bold; font-family: monospace; background: var(--bg); padding: 5px 12px; border-radius: 10px;">00:00:00</div>
+    </div>
+    <div class="nav-btns">
+        <button class="btn btn-p" onclick="showPage('home')">🏠 首頁</button>
+        <button class="btn btn-s" onclick="showPage('quiz')">📝 測驗</button>
+        <button class="btn" style="background:#6c5ce7; color:white;" onclick="openRank()">🏆 排名</button>
+        <button id="adminNavBtn" class="btn admin-only" style="background:#444; color:white;" onclick="openAdmin()">⚙️ 管理</button>
+        <button class="btn" style="background:#eee; color:#333;" onclick="toggleTheme()">🌓</button>
+        <button class="btn btn-d" onclick="handleLogout()">登出</button>
+    </div>
+</nav>
+
+<div class="container">
+    <div id="homePage" class="page active">
+        <div class="grid">
+            <main>
+                <div class="card">
+                    <h3>你好, <span id="userNameDisplay"></span> <small style="font-weight: normal; color: var(--sub);">(積分: <span id="userScoreDisplay">0</span>)</small></h3>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <h4 style="margin:0;">📅 行程日曆</h4>
+                        <div>
+                            <button class="btn" onclick="changeMonth(-1)">◀</button>
+                            <span id="calMonthDisplay" style="font-weight: bold;"></span>
+                            <button class="btn" onclick="changeMonth(1)">▶</button>
+                        </div>
+                    </div>
+                    <div class="calendar-grid" id="calDays"></div>
+                    <div id="eventEditor" style="margin-top: 15px; padding: 15px; background: var(--bg); border-radius: 10px; display:none;">
+                        <h4 id="selectedDateLabel" style="margin:0 0 10px 0;"></h4>
+                        <div style="display: flex; gap: 5px;">
+                            <input type="time" id="eventTime" style="width: 120px;">
+                            <input type="text" id="eventDesc" placeholder="行程...">
+                            <button class="btn btn-p" onclick="addEvent()">存檔</button>
+                        </div>
+                        <div id="dayEventsList"></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>📚 雲端單字庫</h3>
+                    <textarea id="bulkVocab" placeholder="輸入單字，以逗號或換行分隔..." style="height: 60px;"></textarea>
+                    <button class="btn btn-s" style="width:100%" onclick="addBulkWords()">快速匯入</button>
+                    <div id="vocabList" style="margin-top: 15px;"></div>
+                </div>
+            </main>
+            <aside>
+                <div class="card"><h3>📖 字典</h3><input type="text" id="dictIn" placeholder="輸入單字..." onkeypress="if(event.key==='Enter') searchDict()"><div id="dictRes"></div></div>
+                <div class="card"><h3>🌐 翻譯</h3><textarea id="transIn" style="height:60px;"></textarea><button class="btn btn-p" style="width:100%" onclick="translateText()">翻譯</button><div id="transRes" style="margin-top:10px;display:none;background:var(--bg);padding:10px;border-radius:8px;"></div></div>
+            </aside>
+        </div>
+    </div>
+
+    <div id="quizPage" class="page">
+        <div class="card" style="text-align:center; max-width:600px; margin:auto;">
+            <div id="quizSetup">
+                <h2>🎯 選擇測驗模式</h2>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <button class="btn btn-p" onclick="startQuiz('meaning')">看中寫英</button>
+                    <button class="btn btn-p" onclick="startQuiz('dictation')">聽寫練習</button>
+                    <button class="btn btn-p" onclick="startQuiz('eng_def')">英釋測驗</button>
+                    <button class="btn btn-p" onclick="startQuiz('scramble')">字母重組</button>
+                </div>
+            </div>
+            <div id="quizContent" style="display:none;">
+                <div style="text-align: right;"><button class="btn btn-link" onclick="backToQuizMenu()">⬅ 返回模式</button></div>
+                <h1 id="qMain"></h1>
+                <p id="qSub" style="color:var(--sub); min-height: 1.2rem;"></p>
+                <input type="text" id="quizAnswer" placeholder="請在此輸入" style="text-align:center; font-size:1.8rem;" onkeypress="if(event.key==='Enter') checkAnswer()">
+                <div id="quizFeedback"></div>
+                <button class="btn btn-s" style="margin-top:20px;" onclick="nextQuestion()">下一題</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="rankPage" class="page">
+        <div class="card" style="max-width: 700px; margin: auto;">
+            <h2 style="text-align: center;">🏆 雲端同步排行榜</h2>
+            <table id="rankTable">
+                <thead><tr><th>名次</th><th>使用者</th><th style="text-align:right;">累積積分</th></tr></thead>
+                <tbody id="rankTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="adminPage" class="page">
+        <div class="card">
+            <h2 style="color:var(--danger)">🛡 核心管理系統</h2>
+            <div id="adminSummary" style="margin-bottom: 20px; font-weight:bold;"></div>
+            <table id="adminTable">
+                <thead><tr><th>帳號</th><th>單字</th><th>積分</th><th>操作</th></tr></thead>
+                <tbody id="userTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let state = {
+        user: localStorage.getItem('sd_user') || null,
+        data: { vocabs: [], events: {}, password: "", score: 0 },
+        theme: localStorage.getItem('sd_theme') || 'light',
+        calDate: new Date()
+    };
+
+    const ADMIN_ACCOUNT = "admin";
+
+    async function handleLogin() {
+        const u = document.getElementById('usernameIn').value.trim();
+        const p = document.getElementById('passwordIn').value.trim();
+        if(!u || !p) return alert("請輸入完整資訊");
+
+        try {
+            const snapshot = await db.ref('users/' + u).once('value');
+            const cloudData = snapshot.val();
+
+            if(cloudData) {
+                if(cloudData.password !== p) return alert("密碼錯誤");
+                state.data = cloudData;
+            } else {
+                state.data = { vocabs: [], events: {}, password: p, score: 0 };
+                await db.ref('users/' + u).set(state.data);
+            }
+
+            state.user = u;
+            localStorage.setItem('sd_user', u);
+            initApp();
+        } catch(e) { 
+            alert("雲端連線失敗，請確認 Firebase 已開啟 Realtime Database 並設為測試模式"); 
+        }
+    }
+
+    function initApp() {
+        document.getElementById('loginOverlay').style.display = 'none';
+        document.getElementById('userNameDisplay').innerText = state.user;
+        document.getElementById('userScoreDisplay').innerText = state.data.score || 0;
+        document.getElementById('adminNavBtn').style.display = (state.user === ADMIN_ACCOUNT) ? 'inline-flex' : 'none';
+        renderCalendar(); render(); showPage('home');
+    }
+
+    function handleLogout() { localStorage.removeItem('sd_user'); location.reload(); }
+    function saveData() { if(state.user) db.ref('users/' + state.user).set(state.data); }
+
+    async function openRank() {
+        showPage('rank');
+        const body = document.getElementById('rankTableBody');
+        body.innerHTML = "<tr><td colspan='3' style='text-align:center;'>同步中...</td></tr>";
+        
+        const snapshot = await db.ref('users').once('value');
+        const allUsers = snapshot.val();
+        let rankings = [];
+        for(let name in allUsers) { rankings.push({ name: name, score: allUsers[name].score || 0 }); }
+        rankings.sort((a,b) => b.score - a.score);
+        
+        body.innerHTML = "";
+        rankings.forEach((u, idx) => {
+            body.innerHTML += `
+                <tr>
+                    <td><span class="rank-badge ${idx===0?'rank-1':''}">${idx+1}</span></td>
+                    <td>${u.name === state.user ? `<b>${u.name} (你)</b>` : u.name}</td>
+                    <td style="text-align:right;" class="score-val">${u.score}</td>
+                </tr>`;
+        });
+    }
+
+    let curQ = null, curMode = "";
+    function startQuiz(mode) {
+        if(state.data.vocabs.length === 0) return alert("單字庫為空");
+        curMode = mode;
+        document.getElementById('quizSetup').style.display = 'none';
+        document.getElementById('quizContent').style.display = 'block';
+        nextQuestion();
+    }
+    async function nextQuestion() {
+        curQ = state.data.vocabs[Math.floor(Math.random() * state.data.vocabs.length)];
+        const main = document.getElementById('qMain');
+        const sub = document.getElementById('qSub');
+        const input = document.getElementById('quizAnswer');
+        input.value = ""; document.getElementById('quizFeedback').innerText = "";
+        
+        if(curQ.chinese === "待查" || (curMode === 'eng_def' && !curQ.def)) {
+            main.innerText = "查詢中...";
+            try {
+                const [dRes, tRes] = await Promise.all([
+                    fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${curQ.word}`),
+                    fetch(`https://api.mymemory.translated.net/get?q=${curQ.word}&langpair=en|zh-TW`)
+                ]);
+                const dData = await dRes.json(), tData = await tRes.json();
+                curQ.chinese = tData.responseData.translatedText;
+                curQ.def = dData[0]?.meanings[0]?.definitions[0]?.definition || "N/A";
+                saveData();
+            } catch(e) { curQ.def = "Error"; }
+        }
+
+        if(curMode === 'meaning') main.innerText = curQ.chinese;
+        else if(curMode === 'dictation') { main.innerText = "🔊"; speak(curQ.word); }
+        else if(curMode === 'eng_def') main.innerText = curQ.def;
+        else if(curMode === 'scramble') main.innerText = curQ.word.split('').sort(()=>Math.random()-0.5).join(' ');
+        input.focus();
+    }
+    function checkAnswer() {
+        const ans = document.getElementById('quizAnswer').value.trim().toLowerCase();
+        if(ans === curQ.word.toLowerCase()) {
+            state.data.score = (state.data.score || 0) + 1;
+            document.getElementById('userScoreDisplay').innerText = state.data.score;
+            document.getElementById('quizFeedback').innerHTML = "<span style='color:green'>+1 Point!</span>";
+            saveData();
+            setTimeout(nextQuestion, 800);
+        } else {
+            document.getElementById('quizFeedback').innerHTML = `<span style='color:red'>Ans: ${curQ.word}</span>`;
+        }
+    }
+
+    async function openAdmin() {
+        if(state.user !== ADMIN_ACCOUNT) return;
+        showPage('admin');
+        const snapshot = await db.ref('users').once('value');
+        const allUsers = snapshot.val();
+        const body = document.getElementById('userTableBody');
+        body.innerHTML = "";
+        let count = 0;
+        for(let u in allUsers) {
+            count++;
+            body.innerHTML += `<tr><td>${u}</td><td>${allUsers[u].vocabs?.length||0}</td><td>${allUsers[u].score||0}</td><td><button onclick="adminDel('${u}')">刪除</button></td></tr>`;
+        }
+        document.getElementById('adminSummary').innerText = `總帳號：${count}`;
+    }
+    function adminDel(t) { if(confirm(`刪除 ${t}?`)) { db.ref('users/'+t).remove(); openAdmin(); } }
+
+    async function searchDict() {
+        const word = document.getElementById('dictIn').value.trim();
+        if(!word) return;
+        document.getElementById('dictRes').innerText = "Loading...";
+        try {
+            const [dRes, tRes] = await Promise.all([
+                fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`),
+                fetch(`https://api.mymemory.translated.net/get?q=${word}&langpair=en|zh-TW`)
+            ]);
+            const dData = await dRes.json(), tData = await tRes.json();
+            const ch = tData.responseData.translatedText, df = dData[0]?.meanings[0]?.definitions[0]?.definition || "N/A";
+            document.getElementById('dictRes').innerHTML = `<b>${word}</b>: ${ch}<br><small>${df}</small>`;
+            if(!state.data.vocabs.find(v=>v.word.toLowerCase()===word.toLowerCase())) {
+                state.data.vocabs.unshift({word, chinese:ch, def:df}); saveData(); render();
+            }
+        } catch(e) { document.getElementById('dictRes').innerText = "Not found"; }
+    }
+    function addBulkWords() {
+        document.getElementById('bulkVocab').value.split(/[,，\n\s]+/).forEach(w=>{
+            if(w.trim() && !state.data.vocabs.find(v=>v.word===w.trim()))
+                state.data.vocabs.unshift({word:w.trim(), chinese:"待查", def:""});
+        });
+        document.getElementById('bulkVocab').value = ""; saveData(); render();
+    }
+    function renderCalendar() {
+        const y = state.calDate.getFullYear(), m = state.calDate.getMonth();
+        document.getElementById('calMonthDisplay').innerText = `${y}/${m+1}`;
+        const container = document.getElementById('calDays');
+        container.innerHTML = "";
+        const fDay = new Date(y, m, 1).getDay(), dInM = new Date(y, m+1, 0).getDate();
+        for(let i=0; i<fDay; i++) container.innerHTML += `<div></div>`;
+        for(let d=1; d<=dInM; d++) {
+            const ds = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            const el = document.createElement('div');
+            el.className = `cal-day ${new Date().toDateString() === new Date(y, m, d).toDateString()?'cal-today':''}`;
+            el.innerText = d;
+            if(state.data.events[ds]?.length > 0) el.style.borderBottom = "3px solid var(--accent)";
+            el.onclick = () => { selectedDateStr = ds; document.getElementById('eventEditor').style.display="block"; document.getElementById('selectedDateLabel').innerText=ds; renderDayEvents(); };
+            container.appendChild(el);
+        }
+    }
+    function changeMonth(dir) { state.calDate.setMonth(state.calDate.getMonth()+dir); renderCalendar(); }
+    let selectedDateStr = "";
+    function addEvent() {
+        const t = document.getElementById('eventTime').value, d = document.getElementById('eventDesc').value;
+        if(!d) return;
+        if(!state.data.events[selectedDateStr]) state.data.events[selectedDateStr] = [];
+        state.data.events[selectedDateStr].push({time:t, desc:d});
+        saveData(); renderDayEvents(); renderCalendar();
+    }
+    function renderDayEvents() {
+        const evs = state.data.events[selectedDateStr] || [];
+        document.getElementById('dayEventsList').innerHTML = evs.map(e=>`<div style='border-bottom:1px solid #eee;padding:5px;'>${e.time||'Anytime'} - ${e.desc}</div>`).join('');
+    }
+    function speak(t) { const u = new SpeechSynthesisUtterance(t); u.lang='en-US'; window.speechSynthesis.speak(u); }
+    async function translateText() {
+        const t = document.getElementById('transIn').value;
+        const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(t)}&langpair=en|zh-TW`);
+        const d = await res.json();
+        document.getElementById('transRes').style.display='block';
+        document.getElementById('transRes').innerText = d.responseData.translatedText;
+    }
+    function backToQuizMenu() { document.getElementById('quizSetup').style.display = 'block'; document.getElementById('quizContent').style.display = 'none'; }
+    function showPage(p) { document.querySelectorAll('.page').forEach(pg=>pg.classList.remove('active')); document.getElementById(p+'Page').classList.add('active'); }
+    function toggleTheme() { state.theme = state.theme === 'light' ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', state.theme); localStorage.setItem('sd_theme', state.theme); }
+    function render() {
+        document.getElementById('vocabList').innerHTML = state.data.vocabs.map(v => `
+            <div class="vocab-tag">${v.word} (${v.chinese})<span onclick="state.data.vocabs=state.data.vocabs.filter(x=>x.word!=='${v.word}');saveData();render();" style="cursor:pointer;margin-left:5px;">×</span></div>
+        `).join('');
+    }
+    setInterval(() => document.getElementById('clock').innerText = new Date().toLocaleTimeString(), 1000);
+    if(state.user) {
+        db.ref('users/' + state.user).once('value').then(snap => {
+            if(snap.val()) { state.data = snap.val(); initApp(); }
+        });
+    }
+    document.documentElement.setAttribute('data-theme', state.theme);
+</script>
+</body>
+</html>
