@@ -6,7 +6,6 @@
     <title>SmartDash Pro - 雲端同步版</title>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
     
-    <!-- 引入 Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
 
@@ -39,7 +38,7 @@
         }
         body { font-family: 'Noto Sans TC', sans-serif; background: var(--bg); color: var(--text); margin: 0; transition: 0.3s; }
         .nav-bar { background: var(--card); padding: 12px 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
-        .nav-btns { display: flex; gap: 10px; align-items: center; }
+        .nav-btns { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
         .container { max-width: 1400px; margin: 20px auto; padding: 0 20px; }
         .page { display: none; animation: fadeIn 0.4s; }
         .page.active { display: block; }
@@ -48,7 +47,7 @@
         @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } }
         .card { background: var(--card); padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; border: 1px solid var(--border); }
         input, textarea { padding: 12px; border: 2px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text); width: 100%; box-sizing: border-box; margin-bottom: 10px; font-size: 1rem; }
-        .btn { cursor: pointer; border: none; border-radius: 8px; padding: 10px 18px; font-weight: 600; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+        .btn { cursor: pointer; border: none; border-radius: 8px; padding: 10px 18px; font-weight: 600; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 5px; text-decoration: none; }
         .btn-p { background: var(--primary); color: white; }
         .btn-s { background: var(--success); color: white; }
         .btn-d { background: var(--danger); color: white; }
@@ -66,6 +65,10 @@
         .rank-badge { display: inline-block; width: 28px; height: 28px; border-radius: 50%; background: var(--border); color: var(--text); text-align: center; line-height: 28px; font-weight: bold; font-size: 0.8rem; }
         .rank-1 { background: var(--rank-gold); color: #000; box-shadow: 0 0 10px var(--rank-gold); }
         .score-val { color: var(--primary); font-weight: bold; font-family: monospace; font-size: 1.2rem; }
+        
+        /* 🔗 跨系統切換按鈕專屬樣式 */
+        .btn-cross-system { background: #2563eb; color: white !important; font-weight: bold; border: 2px solid #1d4ed8; box-shadow: 0 2px 5px rgba(37,99,235,0.3); }
+        .btn-cross-system:hover { background: #1d4ed8; }
     </style>
 </head>
 <body>
@@ -91,6 +94,9 @@
         <button class="btn" style="background:#6c5ce7; color:white;" onclick="openRank()">🏆 排名</button>
         <button id="adminNavBtn" class="btn admin-only" style="background:#444; color:white;" onclick="openAdmin()">⚙️ 管理</button>
         <button class="btn" style="background:#eee; color:#333;" onclick="toggleTheme()">🌓</button>
+        
+        <a href="https://onlinetest-checksystem.netlify.app" target="_blank" class="btn btn-cross-system">📊 線評檢查系統 ➔</a>
+        
         <button class="btn btn-d" onclick="handleLogout()">登出</button>
     </div>
 </nav>
